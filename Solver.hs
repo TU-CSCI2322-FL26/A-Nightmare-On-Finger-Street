@@ -28,3 +28,23 @@ whoWillWin  game =
                 | Draw `elem` outcomes       = Draw
                 | null outcomes              = Draw
                 | otherwise                  = head outcomes 
+
+bestMove :: Game -> Move
+bestMove game = 
+    case legalMoves game of 
+        Nothing    -> error "No legal moves available"
+        Just []    -> error "No legal moves available"
+        Just moves -> pickBestMove moves outcomes
+            where 
+                nextGames = [g | mv <- moves, Right g <- [makeMove  game mv]]
+                outcomes = map whoWillWin nextGames
+
+    where 
+        currPlayer = Winner (currentPlayer game)
+        --picks best move to take for the current player, otherwise is if 
+        -- all moves lead to other player winning, so it returns one of the losing outcomes. 
+        pickBestMove moves outcomes
+                | currPlayer `elem` outcomes = head [mv | (mv, outcome) <- zip moves outcomes, outcome == currPlayer]
+                | Draw `elem` outcomes       = head [mv | (mv, outcome) <- zip moves outcomes, outcome == Draw]
+                | null outcomes              = head moves
+                | otherwise                  = head [mv | (mv, outcome) <- zip moves outcomes, outcome /= currPlayer]
