@@ -1,7 +1,25 @@
 module Main where
 
 import AlienSticks
-import Pretty
+import AlienSticksBitmask
+
+writeGame :: Game -> FilePath -> IO ()
+writeGame game path = writeFile path (show game)
+
+loadGame :: FilePath -> IO Game
+loadGame path = do
+    content <- readFile path
+    return (readGame contents)
+
+putBestMove :: Game -> IO ()
+putBestMove game = do
+    let (move, outcome) = bestMove game
+    putStrLn ("Best move: " ++ show move)
+    putStrLn ("Forced outcome: " ++ show outcome)
 
 main :: IO ()
-main = return () --placeholder(so it can compile) story 15 should change this.
+main = do
+    putStrLn "Enter the game file path: "
+    path <- getLine
+    game <- leadGame path
+    putBestMove game
