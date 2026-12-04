@@ -1,8 +1,8 @@
 module Solver where
 import AlienSticks
 
-whoWillWin ::  Game -> Winner
-whoWillWin  game = 
+whoWillWin :: Game -> Winner
+whoWillWin game = 
     --checks to see if someone has already won
     case checkWinner game of 
         Just w  -> w

@@ -8,7 +8,7 @@ writeGame game path = writeFile path (show game)
 
 loadGame :: FilePath -> IO Game
 loadGame path = do
-    content <- readFile path
+    contents <- readFile path
     return (readGame contents)
 
 putBestMove :: Game -> IO ()
@@ -21,5 +21,5 @@ main :: IO ()
 main = do
     putStrLn "Enter the game file path: "
     path <- getLine
-    game <- leadGame path
+    game <- loadGame path
     putBestMove game
