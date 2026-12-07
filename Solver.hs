@@ -48,3 +48,18 @@ bestMove game =
                 | Draw `elem` outcomes       = head [mv | (mv, outcome) <- zip moves outcomes, outcome == Draw]
                 | null outcomes              = head moves
                 | otherwise                  = head [mv | (mv, outcome) <- zip moves outcomes, outcome /= currPlayer]
+
+type Rating = Int
+winRating :: Rating
+winRating = 1000
+
+rateGame :: Game -> Rating
+rateGame game =
+    case checkWinner game of
+        Just (Winner PlayerOne) ->  winRating
+        Just (Winner PlayerTwo) -> -winRating
+        Just Draw               ->  0
+        Nothing                 -> fingersFor PlayerTwo - fingersFor PlayerOne
+  where
+    fingersFor pid =
+        sum [ fingers h | p <- players game, playerId p == pid, h <- hands p ]
