@@ -1,5 +1,11 @@
 module Solver where
 import AlienSticks
+import Data.Either (rights)
+
+liftFst :: (Either String a, b) -> Either String (a, b)
+liftFst (Right x, y) = Right (x, y)
+liftFst (Left err, _) = Left err
+
 
 whoWillWin :: Game -> Winner
 whoWillWin game = 
@@ -30,36 +36,40 @@ whoWillWin game =
                 | otherwise                  = head outcomes 
 
 bestMove :: Game -> Move
-bestMove game = 
-    case legalMoves game of 
+bestMove game =
+    case legalMoves game of
         Nothing    -> error "No legal moves available"
         Just []    -> error "No legal moves available"
-        Just moves -> pickBestMove moves outcomes
-            where 
-                nextGames = [g | mv <- moves, Right g <- [makeMove  game mv]]
-                outcomes = map whoWillWin nextGames
+        Just moves -> pickBestMove outcomes
+            where
+                nextGames = rights [liftFst (makeMove game m, m) | m <- moves]
 
-    where 
-        currPlayer = Winner (currentPlayer game)
-        --picks best move to take for the current player, otherwise is if 
-        -- all moves lead to other player winning, so it returns one of the losing outcomes. 
-        pickBestMove moves outcomes
-                | currPlayer `elem` outcomes = head [mv | (mv, outcome) <- zip moves outcomes, outcome == currPlayer]
-                | Draw `elem` outcomes       = head [mv | (mv, outcome) <- zip moves outcomes, outcome == Draw]
-                | null outcomes              = head moves
-                | otherwise                  = head [mv | (mv, outcome) <- zip moves outcomes, outcome /= currPlayer]
+                outcomes = [(whoWillWin g, m) | (g, m) <- nextGames]
+
+    where
+        bestOutcome = Winner (currentPlayer game)
+
+        pickBestMove outcomes =
+            case (lookup bestOutcome outcomes, lookup Draw outcomes) of
+                (Just m, _) -> m
+                (_, Just m) -> m
+                _ -> case outcomes of
+                    (_, m):_ -> m
+                    [] -> error "No valid moves"
+
 
 type Rating = Int
+
 winRating :: Rating
 winRating = 1000
 
 rateGame :: Game -> Rating
 rateGame game =
     case checkWinner game of
-        Just (Winner PlayerOne) ->  winRating
+        Just (Winner PlayerOne) -> winRating
         Just (Winner PlayerTwo) -> -winRating
-        Just Draw               ->  0
+        Just Draw               -> 0
         Nothing                 -> fingersFor PlayerTwo - fingersFor PlayerOne
-  where
-    fingersFor pid =
-        sum [ fingers h | p <- players game, playerId p == pid, h <- hands p ]
+    where
+        fingersFor pid =
+            sum [fingers h | p <- players game, playerId p == pid, h <- hands p]
