@@ -27,6 +27,11 @@ getDepth [] = defaultDepth
 getDepth (Depth d : _) = d 
 getDepth (_ : rest) = getDepth rest
 
+hasDepthFlag :: [Flag] -> Bool 
+hasDepthFlag [] = False 
+hasDepthFlag (Depth _ : _) = True 
+hasDepthFlag (_ : rest) = hasDepthFlag rest
+
 getMoveFlag :: [Flag] -> Maybe String 
 getMoveFlag [] = Nothing 
 getMoveFlag (MakeMove m : _) = Just m 
@@ -66,16 +71,25 @@ main = do
                                     case makeMove game mv of 
                                         Left err      -> putStrLn ("Error: " ++ err) 
                                         Right newGame -> putStrLn (BM.showGame newGame) 
-                        Nothing -> do 
-                            let depth = getDepth flags 
-                                (_, move) = goodMove game depth 
-                            putStrLn (show move) 
+                        Nothing -> 
+                            if WinnerFlag `elem` flags 
+                                then do 
+                                    if hasDepthFlag flags 
+                                        then putStrLn "Warning: --depth has no effect when --winner is used." 
+                                        else return () 
+                                    let move = bestMove game 
+                                    putStrLn (show move) 
+                                else do 
+                                        let depth = getDepth flags 
+                                            (_, move) = goodMove game depth 
+                                        putStrLn (show move)
                         _ -> putStrLn ("Error: please provide exactly one game file.\n" ++ usageInfo header options)
 
 data Flag 
     = Depth Int 
     | Help 
     | MakeMove String 
+    | WinnerFlag
     deriving (Show, Eq) 
     
 defaultDepth :: Int 
@@ -89,6 +103,8 @@ options =
         "Show this help message and quit" 
     , Option ['m'] ["move"] (ReqArg MakeMove "MOVE") 
         "Apply a 1-indexed move (e.g. h,1,2 or s,1,2) and print the new board" 
+    , Option ['w'] ["winner"] (NoArg WinnerFlag) 
+        "Use exhaustive search (no cutoff depth) to find the best move"
     ] 
     
 header :: String 
