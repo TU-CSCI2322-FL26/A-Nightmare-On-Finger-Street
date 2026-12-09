@@ -73,3 +73,37 @@ rateGame game =
     where
         fingersFor pid =
             sum [fingers h | p <- players game, playerId p == pid, h <- hands p]
+
+whoMightWin :: Game -> Int -> Rating 
+whoMightWin game depth 
+    | depth <= 0 = rateGame game 
+    | checkWinner game /= Nothing = rateGame game 
+    | otherwise = 
+        case legalMoves game of 
+            Nothing    -> rateGame game 
+            Just []    -> rateGame game 
+            Just moves -> 
+                let nextGames = [g | mv <- moves, Right g <- [makeMove game mv]] 
+                    ratings = map (\g -> whoMightWin g (depth - 1)) nextGames 
+                in if null ratings 
+                    then rateGame game 
+                    else if currentPlayer game == PlayerOne 
+                        then maximum ratings 
+                        else minimum ratings
+
+goodMove :: Game -> Int -> (Rating, Move) 
+goodMove game depth = 
+    case legalMoves game of 
+        Nothing    -> error "No legal moves available" 
+        Just []    -> error "No legal moves available" 
+        Just moves -> 
+            let nextGames = rights [liftFst (makeMove game m, m) | m <- moves] 
+                ratedMoves = [(whoMightWin g (depth - 1), m) | (g, m) <- nextGames] 
+            in pickBestMove ratedMoves 
+    where 
+        pickBestMove [] = error "No valid moves" 
+        pickBestMove ratedMoves 
+            | currentPlayer game == PlayerOne = 
+                foldr1 (\a b -> if fst a >= fst b then a else b) ratedMoves 
+            | otherwise = 
+                foldr1 (\a b -> if fst a <= fst b then a else b) ratedMoves

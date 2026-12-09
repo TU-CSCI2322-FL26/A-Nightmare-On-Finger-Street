@@ -100,4 +100,88 @@ Estimate: 3, lower priority.
 Story 6 (Full Credit): All functions should consider possible errors or edge cases. Return a Maybe Move, Maybe Game,  etc. as appropriate. 
 
 Estimate: 2-5, depending on game, which functions needs to change, and familiarity with Maybe and do blocks. 
+
+First, you will implement a version of your game solver with a cut-off depth.
+
+Story 17: Define an evaluation function, i.e. rateGame :: Game -> Rating, that returns an integer estimate of the game's state. 
+
+Your evaluation function should return a positive value if the game is good for Player One, and a negative value if the game is good for Player Two.
+
+ A game that has been won must get the best possible rating for that player: ensure it is higher (or lower) than any game that is still ongoing.
+
+There is tension between getting a accurate evaluation function and an quick evaluation function. It usually turns out to be better to get a quick rating, even if it is not particularly accurate.
+
+ In specific you should not try to look at possible moves when evaluating a board: it would be better to set your cut-off depth (see below) to a higher value.
+
+Estimate: 3
+
+
+Story 18: Implement a version of story 10/story 11 (whoWillWin/bestMove) that take a cut-off depth as a parameter. After searching through a "depth" number of consecutive moves, stop searching and evaluate the current game. 
+
+You should return the rating and/or move that forces the game to the best board state within the cut-off depth.
+
+Since this is called the minimax algorithm, you can use maximize/minimize. One player tries to maximize the rating while the other attempts to minimize it.
+
+You can combine them into one function, i.e. whoMightWin :: Game -> Int -> (Rating, Move), or keep them as two different functions, whoMightWin/goodMove.
+
+Estimate: 3, requires story 17
+
+
+Story 19 (Full Credit): When you searched for the best possible outcome, you were likely able to take advantage of Haskell's laziness to avoid evaluating some recursive calls. Once you find a winning outcome, you did not need to search the rest of the list. However, maximize/minimize will always evaluate the full list. Find a way to stop searching when you find the best state (winning) for the current player.
+
+Estimate: 2, requires story 18, maybe
+
+
+Story 20 (Full Credit): Create at least four more test input files. These should be games that are further from the end, but at an interesting state. Include games where one player is dominating, games that are evenly matched, and games near the start.
+
+Estimate: 2, requires story 12, important
+
+
+Second, you will have to implement a command-line interface, supporting the following flags. For full credit you should use the GetOpt library. Be sure to test your interface on the inputs from story 20 above.
+
+
+Story 21: By default your program should take one argument: the name of a file describing the board in progress. Output a good move, using a reasonable cutoff depth (likely between 3 and 8). By default you should output just the move.
+
+Estimate: 2, requires stories 13 and 18
+
+
+Story 22: Support the  -w, --winner flag. When passed, the program should print out the best move, using the exhaustive search from the story 10/story 11 in the second sprint with no cut-off depth.
+
+Estimate: 1, requires stories 11 and 21
+
+
+Story 23: Support the -d <num>, --depth <num> flag, allowing the user to specify <num> as a cutoff depth, instead of your default. This has no effect when combined with the -w flag. You may print a warning if both are provided.
+
+Estimate: 2, requires story 21
+
+
+Story 24: Support the -h, --help flag, which should print out a good help message and quit the program.
+
+Estimate: 2, requires story 21
+
+
+Story 25 (Full Credit): Support the -m <move>, --move <move> flag, which should <move> and print out the resulting board to stdout.
+
+You should print in the input format. If the -v flag is provided, you may pretty-print instead.
+
+The move should be 1-indexed. If a move requires multiple values, the move should be a tuple of numbers separated by a comma with no space. You may use letters instead of numbers if you choose, which should be lower-cased and 'a'-indexed.
+
+Estimate: 1, requires stories 3, 12, 14, and 21
+
+
+Story 26 (Full Credit): Support the -v, --verbose flag, which should output both the move and a description of how good it is: win, lose, tie, or a rating.
+
+Estimate: 1, , requires stories 21 and 23
+
+
+Story 27 (Extra Credit): Support the -i, --interactive flag, which start a new game and plays against the computer. Make sure this is compatible with the -d flag. You may also support a file-name argument of a game in progress to play against the computer.
+
+Estimate: 5, requires story 18
+
+
+As in the previous sprints, we will list error-checking as a separate story, even though it logically is a part of each story. I do not suggest making a branch for these stories: if the branch for the relevant function has already been merged and deleted, make a branch for that function in specific.
+
+Story 28 (Full Credit): Get your program to compile when you type make. You can copying and edit a Makefile from another project. You likely only have to change the executable name. 
+
+Estimate: 1
 -}
