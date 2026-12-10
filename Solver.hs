@@ -107,3 +107,25 @@ goodMove game depth =
                 foldr1 (\a b -> if fst a >= fst b then a else b) ratedMoves 
             | otherwise = 
                 foldr1 (\a b -> if fst a <= fst b then a else b) ratedMoves
+
+-- Story 26 
+describeRating :: Game -> Rating -> String
+describeRating game rating
+    | rating == winRating =
+        if currentPlayer game == PlayerOne
+            then "Win"
+            else "Lose"
+    | rating == -winRating =
+        if currentPlayer game == PlayerTwo
+            then "Win"
+            else "Lose"
+    | otherwise = "Rating: " ++ show rating
+
+describeWinner :: Game -> Winner -> String
+describeWinner game outcome =
+    case outcome of
+        Draw -> "Tie"
+        Winner pid ->
+            if pid == currentPlayer game
+                then "Win"
+                else "Lose"
