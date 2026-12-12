@@ -35,27 +35,24 @@ whoWillWin game =
                 | null outcomes              = Draw
                 | otherwise                  = head outcomes 
 
-bestMove :: Game -> Move
+bestMove :: Game -> Maybe Move
 bestMove game =
-    case legalMoves game of
-        Nothing    -> error "No legal moves available"
-        Just []    -> error "No legal moves available"
-        Just moves -> pickBestMove outcomes
-            where
-                nextGames = rights [liftFst (makeMove game m, m) | m <- moves]
-
-                outcomes = [(whoWillWin g, m) | (g, m) <- nextGames]
-
-    where
-        bestOutcome = Winner (currentPlayer game)
-
-        pickBestMove outcomes =
-            case (lookup bestOutcome outcomes, lookup Draw outcomes) of
-                (Just m, _) -> m
-                (_, Just m) -> m
-                _ -> case outcomes of
-                    (_, m):_ -> m
-                    [] -> error "No valid moves"
+    case legalMoves game of 
+        Nothing    -> Nothing 
+        Just []    -> Nothing 
+        Just moves -> pickBestMove outcomes 
+            where 
+                nextGames = rights [liftFst (makeMove game m, m) | m <- moves] 
+                outcomes = [(whoWillWin g, m) | (g, m) <- nextGames] 
+    where 
+        bestOutcome = Winner (currentPlayer game) 
+        pickBestMove outcomes = 
+            case (lookup bestOutcome outcomes, lookup Draw outcomes) of 
+                (Just m, _) -> Just m 
+                (_, Just m) -> Just m 
+                _ -> case outcomes of 
+                    (_, m):_ -> Just m 
+                    []       -> Nothing
 
 
 type Rating = Int
@@ -88,25 +85,48 @@ whoMightWin game depth
                 in if null ratings 
                     then rateGame game 
                     else if currentPlayer game == PlayerOne 
-                        then maximum ratings 
-                        else minimum ratings
+                        then bestMax ratings 
+                        else bestMin ratings 
+    where 
+        bestMax [] = -winRating 
+        bestMax [x] = x 
+        bestMax (x:xs) 
+            | x >= winRating = winRating 
+            | otherwise      = max x (bestMax xs) 
+        bestMin [] = winRating 
+        bestMin [x] = x 
+        bestMin (x:xs) 
+            | x <= -winRating = -winRating 
+            | otherwise       = min x (bestMin xs)
 
-goodMove :: Game -> Int -> (Rating, Move) 
+goodMove :: Game -> Int -> Maybe (Rating, Move) 
 goodMove game depth = 
     case legalMoves game of 
-        Nothing    -> error "No legal moves available" 
-        Just []    -> error "No legal moves available" 
+        Nothing    -> Nothing 
+        Just []    -> Nothing 
         Just moves -> 
             let nextGames = rights [liftFst (makeMove game m, m) | m <- moves] 
                 ratedMoves = [(whoMightWin g (depth - 1), m) | (g, m) <- nextGames] 
-            in pickBestMove ratedMoves 
-    where 
-        pickBestMove [] = error "No valid moves" 
-        pickBestMove ratedMoves 
-            | currentPlayer game == PlayerOne = 
-                foldr1 (\a b -> if fst a >= fst b then a else b) ratedMoves 
-            | otherwise = 
-                foldr1 (\a b -> if fst a <= fst b then a else b) ratedMoves
+            in if currentPlayer game == PlayerOne 
+                then pickMax ratedMoves 
+                else pickMin ratedMoves 
+            where 
+                pickMax [] = Nothing 
+                pickMax [x] = Just x 
+                pickMax (x:xs) 
+                    | fst x >= winRating = Just x 
+                    | otherwise = 
+                        case pickMax xs of 
+                            Nothing   -> Just x 
+                            Just best -> Just (if fst x >= fst best then x else best) 
+                pickMin [] = Nothing 
+                pickMin [x] = Just x 
+                pickMin (x:xs) 
+                    | fst x <= -winRating = Just x 
+                    | otherwise = 
+                        case pickMin xs of 
+                            Nothing   -> Just x 
+                            Just best -> Just (if fst x <= fst best then x else best)
 
 -- Story 26 
 describeRating :: Game -> Rating -> String

@@ -2,6 +2,7 @@ module AlienSticksBitmask where
 
 import AlienSticks
 import Data.Bits
+import Data.Char (isDigit)
 
 data CompressedGame = CompressedGame Int
     deriving (Show, Eq, Ord)
@@ -64,12 +65,17 @@ makeTestGame turn p1L p1R p2L p2R =
     in decodeGame (CompressedGame bits)
 
 -- Story 13: reads a bitmask as a String and converts into a Game
-readGame :: String -> Game
-readGame str = decodeGame (CompressedGame (read str))
+readGame :: String -> Maybe Game 
+readGame str = 
+    case words str of 
+        [s] | not (null s) && all isDigit s -> 
+            let game = decodeGame (CompressedGame (read s)) 
+            in if validGame game then Just game else Nothing 
+        _ -> Nothing
 
 -- Story 14: converts a Game into a bitmask string representation
-showGame :: Game -> String
-showGame game =
-    case encodeGame game of
-        Just (CompressedGame bits) -> show bits
-        Nothing -> error "invalid game"
+showGame :: Game -> Maybe String 
+showGame game = 
+    case encodeGame game of 
+        Just (CompressedGame bits) -> Just (show bits) 
+        Nothing -> Nothing
